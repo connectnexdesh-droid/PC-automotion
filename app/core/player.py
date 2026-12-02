@@ -43,12 +43,15 @@ class PlaybackWorker(QThread):
         self._pause_event.clear()
 
     def run(self) -> None:
-        mouse_controller = mouse.Controller()
-        keyboard_controller = keyboard.Controller()
+        mouse_controller = None
+        keyboard_controller = None
         pressed_keys: set[Any] = set()
         pressed_buttons: set[Any] = set()
 
         try:
+            mouse_controller = mouse.Controller()
+            keyboard_controller = keyboard.Controller()
+
             if not self.events:
                 return
 
@@ -83,16 +86,18 @@ class PlaybackWorker(QThread):
         except Exception as exc:
             self.failed.emit(f"Playback stopped: {exc}")
         finally:
-            for key in tuple(pressed_keys):
-                try:
-                    keyboard_controller.release(key)
-                except Exception:
-                    pass
-            for button in tuple(pressed_buttons):
-                try:
-                    mouse_controller.release(button)
-                except Exception:
-                    pass
+            if keyboard_controller is not None:
+                for key in tuple(pressed_keys):
+                    try:
+                        keyboard_controller.release(key)
+                    except Exception:
+                        pass
+            if mouse_controller is not None:
+                for button in tuple(pressed_buttons):
+                    try:
+                        mouse_controller.release(button)
+                    except Exception:
+                        pass
             self.completed.emit()
 
     def _wait_until(self, due_at: float, clock: list[float]) -> bool:
