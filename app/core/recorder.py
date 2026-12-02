@@ -22,8 +22,7 @@ class InputRecorder:
         self._paused_total = 0.0
         self._last_move_at = 0.0
         self._ignore_rect: tuple[int, int, int, int] | None = None
-        self._held_modifiers: set[str] = set()
-        self._suppress_escape_release = False
+        self._suppress_f12_release = False
         self._mouse_listener: mouse.Listener | None = None
         self._keyboard_listener: keyboard.Listener | None = None
 
@@ -57,8 +56,7 @@ class InputRecorder:
             self._paused_total = 0.0
             self._last_move_at = 0.0
             self._ignore_rect = ignore_rect
-            self._held_modifiers.clear()
-            self._suppress_escape_release = False
+            self._suppress_f12_release = False
             self._running = True
 
             self._mouse_listener = mouse.Listener(
@@ -109,8 +107,7 @@ class InputRecorder:
             self._mouse_listener = None
             self._keyboard_listener = None
             self._ignore_rect = None
-            self._held_modifiers.clear()
-            self._suppress_escape_release = False
+            self._suppress_f12_release = False
             events = list(self._events)
 
         for listener in (mouse_listener, keyboard_listener):
@@ -184,27 +181,16 @@ class InputRecorder:
         )
 
     def _on_key_press(self, key: Any) -> None:
-        if isinstance(key, keyboard.Key):
-            name = key.name or ""
+        if isinstance(key, keyboard.Key) and key.name == "f12":
             with self._lock:
-                if name.startswith("ctrl") or name.startswith("alt"):
-                    self._held_modifiers.add(name)
-                if name == "esc" and any(
-                    item.startswith("ctrl") for item in self._held_modifiers
-                ) and any(item.startswith("alt") for item in self._held_modifiers):
-                    self._suppress_escape_release = True
-                    return
-
+                self._suppress_f12_release = True
+            return
         self._append({"type": "key_press", "key": self._encode_key(key)})
 
     def _on_key_release(self, key: Any) -> None:
-        if isinstance(key, keyboard.Key):
-            name = key.name or ""
+        if isinstance(key, keyboard.Key) and key.name == "f12":
             with self._lock:
-                if name == "esc" and self._suppress_escape_release:
-                    self._suppress_escape_release = False
+                if self._suppress_f12_release:
+                    self._suppress_f12_release = False
                     return
-                if name.startswith("ctrl") or name.startswith("alt"):
-                    self._held_modifiers.discard(name)
-
         self._append({"type": "key_release", "key": self._encode_key(key)})
