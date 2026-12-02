@@ -430,6 +430,10 @@ class MainWindow(QMainWindow):
             """
         )
 
+    def _window_screen_rect(self) -> tuple[int, int, int, int]:
+        rect = self.frameGeometry()
+        return (rect.left(), rect.top(), rect.right(), rect.bottom())
+
     def _set_status(self, message: str, mode: str = "ready") -> None:
         self.status_pill.setText(message.upper())
         colors = {
@@ -522,7 +526,7 @@ class MainWindow(QMainWindow):
             return
 
         try:
-            self.recorder.start()
+            self.recorder.start(ignore_rect=self._window_screen_rect())
         except Exception as exc:
             QMessageBox.critical(self, "Could not start recording", str(exc))
             return
@@ -649,6 +653,7 @@ class MainWindow(QMainWindow):
 
     def _update_clock(self) -> None:
         if self.recorder.is_running:
+            self.recorder.set_ignore_rect(self._window_screen_rect())
             seconds = int(self.recorder.elapsed)
             self.timer_label.setText(f"{seconds // 60:02d}:{seconds % 60:02d}")
         elif self.player is None or not self.player.isRunning():
