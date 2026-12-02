@@ -1,0 +1,100 @@
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+
+MACRO_DIR = Path.home() / "Documents" / "PC Automation" / "Macros"
+
+
+def ensure_macro_dir() -> Path:
+    MACRO_DIR.mkdir(parents=True, exist_ok=True)
+    return MACRO_DIR
+
+
+def _safe_name(name: str) -> str:
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "-", name).strip(" .-")
+    return cleaned[:80] or "Untitled recording"
+
+
+def save_macro(
+    name: str,
+    events: list[dict[str, Any]],
+    duration: float,
+) -> Path:
+    folder = ensure_macro_dir()
+    safe_name = _safe_name(name)
+    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    path = folder / f"{safe_name} - {timestamp}.json"
+
+    payload = {
+        "schema_version": 1,
+        "name": safe_name,
+        "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "duration": round(max(0.0, float(duration)), 3),
+        "event_count": len(events),
+        "events": events,
+    }
+
+    path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return path
+
+
+def load_macro(path: str | Path) -> dict[str, Any]:
+    macro_path = Path(path)
+    payload = json.loads(macro_path.read_text(encoding="utf-8"))
+
+    if not isinstance(payload, dict) or not isinstance(payload.get("events"), list):
+        raise ValueError("This file is not a valid PC Automation macro.")
+
+    for event in payload["events"]:
+        if not isinstance(event, dict) or "type" not in event:
+            raise ValueError("The macro contains an invalid event.")
+
+    payload.setdefault("name", macro_path.stem)
+    payload.setdefault("duration", 0.0)
+    payload.setdefault("event_count", len(payload["events"]))
+    return payload
+
+
+def list_macros() -> list[Path]:
+    folder = ensure_macro_dir()
+    return sorted(
+        folder.glob("*.json"),
+        key=lambda item: item.stat().st_mtime,
+        reverse=True,
+    )
+
+
+def delete_macro(path: str | Path) -> None:
+    macro_path = Path(path).resolve()
+    allowed_root = MACRO_DIR.resolve()
+    if allowed_root not in macro_path.parents or macro_path.suffix.lower() != ".json":
+        raise ValueError("The selected file is outside the macro folder.")
+    macro_path.unlink(missing_ok=True)
+
+
+def rename_macro(path: str | Path, new_name: str) -> Path:
+    macro_path = Path(path).resolve()
+    allowed_root = MACRO_DIR.resolve()
+    if allowed_root not in macro_path.parents or macro_path.suffix.lower() != ".json":
+        raise ValueError("The selected file is outside the macro folder.")
+
+    safe_name = _safe_name(new_name)
+    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    new_path = macro_path.with_name(f"{safe_name} - {timestamp}.json")
+    macro_path.rename(new_path)
+
+    payload = load_macro(new_path)
+    payload["name"] = safe_name
+    new_path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return new_path
