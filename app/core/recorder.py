@@ -21,6 +21,9 @@ class InputRecorder:
         self._pause_started_at = 0.0
         self._paused_total = 0.0
         self._last_move_at = 0.0
+        self._ignore_rect: tuple[int, int, int, int] | None = None
+        self._held_modifiers: set[str] = set()
+        self._suppress_escape_release = False
         self._mouse_listener: mouse.Listener | None = None
         self._keyboard_listener: keyboard.Listener | None = None
 
@@ -42,7 +45,7 @@ class InputRecorder:
             now = self._pause_started_at if self._paused else time.monotonic()
             return max(0.0, now - self._started_at - self._paused_total)
 
-    def start(self) -> None:
+    def start(self, ignore_rect: tuple[int, int, int, int] | None = None) -> None:
         with self._lock:
             if self._running:
                 raise RuntimeError("A recording is already in progress.")
@@ -53,6 +56,9 @@ class InputRecorder:
             self._pause_started_at = 0.0
             self._paused_total = 0.0
             self._last_move_at = 0.0
+            self._ignore_rect = ignore_rect
+            self._held_modifiers.clear()
+            self._suppress_escape_release = False
             self._running = True
 
             self._mouse_listener = mouse.Listener(
@@ -67,6 +73,10 @@ class InputRecorder:
 
             self._mouse_listener.start()
             self._keyboard_listener.start()
+
+    def set_ignore_rect(self, rect: tuple[int, int, int, int] | None) -> None:
+        with self._lock:
+            self._ignore_rect = rect
 
     def pause(self) -> None:
         with self._lock:
@@ -98,6 +108,9 @@ class InputRecorder:
             keyboard_listener = self._keyboard_listener
             self._mouse_listener = None
             self._keyboard_listener = None
+            self._ignore_rect = None
+            self._held_modifiers.clear()
+            self._suppress_escape_release = False
             events = list(self._events)
 
         for listener in (mouse_listener, keyboard_listener):
@@ -108,6 +121,14 @@ class InputRecorder:
                 listener.join(timeout=1.0)
 
         return {"events": events, "duration": duration}
+
+    def _is_ignored(self, x: int, y: int) -> bool:
+        with self._lock:
+            rect = self._ignore_rect
+        if rect is None:
+            return False
+        left, top, right, bottom = rect
+        return left <= x <= right and top <= y <= bottom
 
     def _append(self, event: dict[str, Any]) -> None:
         with self._lock:
@@ -129,6 +150,8 @@ class InputRecorder:
         return {"kind": "text", "value": str(key)}
 
     def _on_move(self, x: int, y: int) -> None:
+        if self._is_ignored(int(x), int(y)):
+            return
         now = time.monotonic()
         if now - self._last_move_at < self.MOUSE_MOVE_INTERVAL:
             return
@@ -136,6 +159,8 @@ class InputRecorder:
         self._append({"type": "mouse_move", "x": int(x), "y": int(y)})
 
     def _on_click(self, x: int, y: int, button: mouse.Button, pressed: bool) -> None:
+        if self._is_ignored(int(x), int(y)):
+            return
         self._append(
             {
                 "type": "mouse_press" if pressed else "mouse_release",
@@ -146,6 +171,8 @@ class InputRecorder:
         )
 
     def _on_scroll(self, x: int, y: int, dx: int, dy: int) -> None:
+        if self._is_ignored(int(x), int(y)):
+            return
         self._append(
             {
                 "type": "mouse_scroll",
@@ -157,7 +184,27 @@ class InputRecorder:
         )
 
     def _on_key_press(self, key: Any) -> None:
+        if isinstance(key, keyboard.Key):
+            name = key.name or ""
+            with self._lock:
+                if name.startswith("ctrl") or name.startswith("alt"):
+                    self._held_modifiers.add(name)
+                if name == "esc" and any(
+                    item.startswith("ctrl") for item in self._held_modifiers
+                ) and any(item.startswith("alt") for item in self._held_modifiers):
+                    self._suppress_escape_release = True
+                    return
+
         self._append({"type": "key_press", "key": self._encode_key(key)})
 
     def _on_key_release(self, key: Any) -> None:
+        if isinstance(key, keyboard.Key):
+            name = key.name or ""
+            with self._lock:
+                if name == "esc" and self._suppress_escape_release:
+                    self._suppress_escape_release = False
+                    return
+                if name.startswith("ctrl") or name.startswith("alt"):
+                    self._held_modifiers.discard(name)
+
         self._append({"type": "key_release", "key": self._encode_key(key)})
