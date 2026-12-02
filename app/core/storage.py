@@ -27,7 +27,7 @@ def save_macro(
 ) -> Path:
     folder = ensure_macro_dir()
     safe_name = _safe_name(name)
-    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     path = folder / f"{safe_name} - {timestamp}.json"
 
     payload = {
@@ -87,7 +87,7 @@ def rename_macro(path: str | Path, new_name: str) -> Path:
         raise ValueError("The selected file is outside the macro folder.")
 
     safe_name = _safe_name(new_name)
-    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     new_path = macro_path.with_name(f"{safe_name} - {timestamp}.json")
     macro_path.rename(new_path)
 
