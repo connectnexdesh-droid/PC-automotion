@@ -61,7 +61,7 @@ class MainWindow(QMainWindow):
 
         self.emergency_stop_requested.connect(self._emergency_stop)
         self._hotkeys = keyboard.GlobalHotKeys(
-            {"<ctrl>+<alt>+<esc>": self._request_emergency_stop}
+            {"<f12>": self._request_emergency_stop}
         )
         self._hotkeys.start()
 
@@ -303,7 +303,7 @@ class MainWindow(QMainWindow):
         controls_layout.addWidget(self.progress_label)
 
         controls_layout.addStretch()
-        emergency_hint = QLabel("Emergency stop: Ctrl + Alt + Esc")
+        emergency_hint = QLabel("Emergency stop: F12")
         emergency_hint.setObjectName("emergencyHint")
         controls_layout.addWidget(emergency_hint)
 
