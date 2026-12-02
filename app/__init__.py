@@ -1,0 +1,1 @@
+"""PC Automation desktop application."""
