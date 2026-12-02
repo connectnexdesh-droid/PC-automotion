@@ -8,7 +8,7 @@ if errorlevel 1 exit /b 1
 py -3.11 -m pip install -r requirements.txt
 if errorlevel 1 exit /b 1
 
-py -3.11 -m PyInstaller --noconfirm --clean --windowed --name "PC Automation" --collect-all pynput --collect-all PySide6 app\main.py
+py -3.11 -m PyInstaller --noconfirm --clean --windowed --paths . --name "PC Automation" --collect-all pynput --collect-all PySide6 app\main.py
 if errorlevel 1 exit /b 1
 
 echo.
