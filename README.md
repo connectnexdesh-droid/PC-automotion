@@ -7,7 +7,7 @@ A Windows 10/11 desktop application for recording and replaying mouse and keyboa
 - Record mouse movement, clicks, scrolling, keyboard presses and releases.
 - Preserve the timing between recorded actions.
 - Pause and resume recording or playback.
-- Emergency stop with Ctrl + Alt + Esc.
+- Emergency stop with F12.
 - Save recordings as local JSON macro files.
 - Replay at 0.5x, 1x, 1.5x or 2x speed and repeat a macro.
 - Rename and delete saved macros.
@@ -19,7 +19,7 @@ Keyboard recording can capture passwords, private messages and other sensitive i
 
 %USERPROFILE%\Documents\PC Automation\Macros
 
-The app does not upload recordings or send input data over the network. Use the visible recording indicator and Ctrl + Alt + Esc emergency stop. Do not use the recorder to collect another person's activity without their knowledge and permission.
+The app does not upload recordings or send input data over the network. Use the visible recording indicator and F12 emergency stop. Do not use the recorder to collect another person's activity without their knowledge and permission.
 
 ## Run from source
 
