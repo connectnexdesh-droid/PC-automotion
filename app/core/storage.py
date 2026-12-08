@@ -79,7 +79,8 @@ def update_macro_events(path: str | Path, events: list[dict[str, Any]]) -> Path:
 
     previous_time = -1.0
     for index, event in enumerate(events):
-        if not isinstance(event, dict) or event.get("type") not in {
+        event_type = event.get("type") if isinstance(event, dict) else None
+        if not isinstance(event_type, str) or event_type not in {
             "mouse_move", "mouse_press", "mouse_release", "mouse_scroll",
             "key_press", "key_release",
         }:
