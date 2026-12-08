@@ -11,6 +11,7 @@ A Windows 10/11 desktop application for recording and replaying mouse and keyboa
 - Save recordings as local JSON macro files.
 - Replay at 0.5x, 1x, 1.5x or 2x speed and repeat a macro.
 - Rename and delete saved macros.
+- Edit individual actions, adjust their timing and values, remove actions, and reorder actions.
 - Modern, light desktop interface.
 
 ## Privacy and safety

@@ -7,6 +7,7 @@ from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QComboBox,
+    QDialog,
     QFrame,
     QHBoxLayout,
     QInputDialog,
@@ -33,7 +34,10 @@ from app.core.storage import (
     load_macro,
     rename_macro,
     save_macro,
+    update_macro_events,
 )
+
+from app.ui.macro_editor import MacroEditorDialog
 
 
 class MainWindow(QMainWindow):
@@ -211,6 +215,9 @@ class MainWindow(QMainWindow):
         recordings_layout.addWidget(self.macro_list, 1)
 
         list_buttons = QHBoxLayout()
+        self.edit_button = QPushButton("Edit actions")
+        self.edit_button.setObjectName("secondaryButton")
+        self.edit_button.clicked.connect(self._edit_selected)
         self.rename_button = QPushButton("Rename")
         self.rename_button.setObjectName("secondaryButton")
         self.rename_button.clicked.connect(self._rename_selected)
@@ -220,6 +227,7 @@ class MainWindow(QMainWindow):
         self.folder_button = QPushButton("Open folder")
         self.folder_button.setObjectName("secondaryButton")
         self.folder_button.clicked.connect(self._open_macro_folder)
+        list_buttons.addWidget(self.edit_button)
         list_buttons.addWidget(self.rename_button)
         list_buttons.addWidget(self.delete_button)
         list_buttons.addStretch()
@@ -500,6 +508,7 @@ class MainWindow(QMainWindow):
         self.play_button.setEnabled(not busy and self._selected_macro_path() is not None)
         self.pause_button.setEnabled(busy)
         self.stop_button.setEnabled(busy)
+        self.edit_button.setEnabled(not busy and self._selected_macro_path() is not None)
         self.rename_button.setEnabled(not busy and self._selected_macro_path() is not None)
         self.delete_button.setEnabled(not busy and self._selected_macro_path() is not None)
         self.speed_combo.setEnabled(not busy)
@@ -658,6 +667,23 @@ class MainWindow(QMainWindow):
             self.timer_label.setText(f"{seconds // 60:02d}:{seconds % 60:02d}")
         elif self.player is None or not self.player.isRunning():
             self.timer_label.setText("00:00")
+
+    def _edit_selected(self) -> None:
+        path = self._selected_macro_path()
+        if not path:
+            return
+        try:
+            macro = load_macro(path)
+            dialog = MacroEditorDialog(macro.get("events", []), self)
+            if dialog.exec() != QDialog.DialogCode.Accepted:
+                return
+            update_macro_events(path, dialog.events)
+            self._refresh_macros()
+            self.progress_label.setText(
+                f"Saved {len(dialog.events):,} edited actions."
+            )
+        except Exception as exc:
+            QMessageBox.critical(self, "Could not edit macro", str(exc))
 
     def _rename_selected(self) -> None:
         path = self._selected_macro_path()
