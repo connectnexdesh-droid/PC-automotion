@@ -113,7 +113,6 @@ def update_macro_events(path: str | Path, events: list[dict[str, Any]]) -> Path:
         ) as handle:
             temporary_path = handle.name
             json.dump(payload, handle, ensure_ascii=False, indent=2)
-            handle.write("\\n")
         os.replace(temporary_path, macro_path)
     finally:
         if temporary_path and os.path.exists(temporary_path):
