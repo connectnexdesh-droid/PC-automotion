@@ -304,7 +304,7 @@ class MacroEditorDialog(QDialog):
         second_time = self.events[target].get("t", 0.0)
         first = deepcopy(self.events[row])
         second = deepcopy(self.events[target])
-        first["t"], second["t"] = first_time, second_time
+        second["t"], first["t"] = first_time, second_time
         self.events[row], self.events[target] = second, first
         self._refresh_table(target)
 
